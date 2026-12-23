@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Activity, Plus, RefreshCw, Trash2, Globe } from 'lucide-react';
 import { ServerTarget } from '../../types';
 import { useStorage } from '../../hooks/useStorage';
@@ -17,44 +17,40 @@ export const ServerMonitor: React.FC = () => {
 
   const checkServer = async (server: ServerTarget): Promise<ServerTarget> => {
     const startTime = performance.now();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
+    const opts = { method: 'HEAD', signal: controller.signal, cache: 'no-store' as const };
+    let status: ServerTarget['status'] = 'offline';
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-      await fetch(server.url, {
-        method: 'HEAD',
-        mode: 'no-cors',
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-      const latency = Math.round(performance.now() - startTime);
-
-      return {
-        ...server,
-        status: 'online',
-        latency,
-        lastChecked: Date.now(),
-      };
+      try {
+        const res = await fetch(server.url, opts);
+        status = res.status < 500 ? 'online' : 'offline';
+      } catch {
+        // CORS blocked: an opaque reply proves the host answered, not that it is healthy
+        await fetch(server.url, { ...opts, mode: 'no-cors' });
+        status = 'reachable';
+      }
     } catch {
-      const latency = Math.round(performance.now() - startTime);
-      return {
-        ...server,
-        status: latency < 3500 ? 'online' : 'offline',
-        latency: latency < 3500 ? latency : undefined,
-        lastChecked: Date.now(),
-      };
+      status = 'offline';
+    } finally {
+      clearTimeout(timeoutId);
     }
+    const latency = status === 'offline' ? undefined : Math.round(performance.now() - startTime);
+    return { ...server, status, latency, lastChecked: Date.now() };
   };
 
+  const serversRef = useRef(servers);
+  serversRef.current = servers;
+
   const refreshAll = async () => {
-    const updated = await Promise.all(servers.map((s) => checkServer(s)));
-    setServers(updated);
+    const results = await Promise.all(serversRef.current.map(checkServer));
+    // Merge by id so servers added or deleted meanwhile are respected
+    setServers((prev) => prev.map((s) => results.find((r) => r.id === s.id) ?? s));
   };
 
   useEffect(() => {
     refreshAll();
-    const interval = setInterval(refreshAll, 60000); // refresh every 60s
+    const interval = setInterval(refreshAll, 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -158,7 +154,7 @@ export const ServerMonitor: React.FC = () => {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }} className="mono">
               <span style={{ fontSize: '0.78rem', color: server.status === 'online' ? 'var(--text-accent)' : 'var(--text-secondary)' }}>
-                {server.latency ? `${server.latency}ms` : server.status}
+                {server.latency !== undefined ? `${server.status === 'reachable' ? 'reachable ' : ''}${server.latency}ms` : server.status}
               </span>
               <a href={server.url} target="_blank" rel="noreferrer" style={{ color: 'var(--text-secondary)', display: 'flex' }}>
                 <Globe size={13} />

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { calculate } from '../../utils/calculate';
 import { Search, Globe, Github, Terminal, BookOpen, Package, Youtube, Calculator, X } from 'lucide-react';
 import { SearchEngine } from '../../types';
 
@@ -86,10 +87,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     // Try inline math calculation
     try {
       if (/^[0-9+\-*/().\s^%]+$/.test(trimmed) && /[0-9]/.test(trimmed)) {
-        // Safe math evaluation
-        const sanitized = trimmed.replace(/\^/g, '**');
-        const res = new Function(`"use strict"; return (${sanitized})`)();
-        if (typeof res === 'number' && !isNaN(res)) {
+        const res = calculate(trimmed);
+        if (res !== null) {
           setCalcResult(`Result: ${res}`);
           return;
         }

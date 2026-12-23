@@ -163,7 +163,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   style={{ padding: '0.5rem', background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)' }}
                 >
                   <option value="matrix">Matrix Digital Rain</option>
-                  <option value="unsplash">Unsplash Image</option>
                   <option value="image">Custom Image URL</option>
                   <option value="color">Solid Color</option>
                 </select>
@@ -180,7 +179,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </label>
               )}
 
-              {['unsplash', 'image', 'color'].includes(settings.backgroundType || '') && (
+              {['image', 'color'].includes(settings.backgroundType || '') && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>
                     {settings.backgroundType === 'color' ? 'Color (HEX/RGB)' : 'Image URL'}
@@ -192,11 +191,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     placeholder={settings.backgroundType === 'color' ? '#1a1b26' : 'https://...'}
                     style={{ padding: '0.5rem', background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-primary)' }}
                   />
-                  {settings.backgroundType === 'unsplash' && (
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                      Leave empty for a random image, or add keywords like: https://source.unsplash.com/1920x1080/?cyberpunk
-                    </span>
-                  )}
                 </div>
               )}
             </div>

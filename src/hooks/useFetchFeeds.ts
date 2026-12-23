@@ -2,79 +2,6 @@ import { useState, useEffect } from 'react';
 import { HNStory, TrendingRepo } from '../types';
 import { getLanguageColor } from '../utils/helpers';
 
-const INITIAL_HN_STORIES: HNStory[] = [
-  {
-    id: 1,
-    title: 'Show HN: DevTab – High-performance Developer New Tab Dashboard',
-    url: 'https://github.com',
-    score: 342,
-    by: 'antigravity',
-    commentsCount: 88,
-    time: Date.now() / 1000 - 3600,
-  },
-  {
-    id: 2,
-    title: 'Why WebAssembly and Rust are reshaping browser extensions',
-    url: 'https://news.ycombinator.com',
-    score: 215,
-    by: 'rustacean',
-    commentsCount: 45,
-    time: Date.now() / 1000 - 7200,
-  },
-  {
-    id: 3,
-    title: 'Vite 5.2 Released: Faster HMR & Instant Extension Bundling',
-    url: 'https://vitejs.dev',
-    score: 189,
-    by: 'evan_you',
-    commentsCount: 62,
-    time: Date.now() / 1000 - 10800,
-  },
-];
-
-const INITIAL_GITHUB_REPOS: TrendingRepo[] = [
-  {
-    owner: 'facebook',
-    name: 'react',
-    description: 'The library for web and native user interfaces.',
-    language: 'TypeScript',
-    languageColor: '#3178c6',
-    stars: 221000,
-    forks: 45200,
-    url: 'https://github.com/facebook/react',
-  },
-  {
-    owner: 'vitejs',
-    name: 'vite',
-    description: 'Next generation frontend tooling. It is fast!',
-    language: 'TypeScript',
-    languageColor: '#3178c6',
-    stars: 64500,
-    forks: 5600,
-    url: 'https://github.com/vitejs/vite',
-  },
-  {
-    owner: 'lucide-icons',
-    name: 'lucide',
-    description: 'Beautiful & consistent icon toolkit made by the community.',
-    language: 'TypeScript',
-    languageColor: '#3178c6',
-    stars: 12400,
-    forks: 820,
-    url: 'https://github.com/lucide-icons/lucide',
-  },
-  {
-    owner: 'astral-sh',
-    name: 'uv',
-    description: 'An extremely fast Python package installer and resolver written in Rust.',
-    language: 'Rust',
-    languageColor: '#dea584',
-    stars: 19800,
-    forks: 410,
-    url: 'https://github.com/astral-sh/uv',
-  },
-];
-
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes TTL
 
 function getFeedCache<T>(key: string): T | null {
@@ -101,11 +28,11 @@ function setFeedCache<T>(key: string, data: T): void {
 
 export function useFetchFeeds(language: string = 'all') {
   const [hnStories, setHnStories] = useState<HNStory[]>(() => {
-    return getFeedCache<HNStory[]>('devtab_hn_cache') || INITIAL_HN_STORIES;
+    return getFeedCache<HNStory[]>('devtab_hn_cache') || [];
   });
 
   const [githubRepos, setGithubRepos] = useState<TrendingRepo[]>(() => {
-    return getFeedCache<TrendingRepo[]>(`devtab_gh_cache_${language}`) || INITIAL_GITHUB_REPOS;
+    return getFeedCache<TrendingRepo[]>(`devtab_gh_cache_${language}`) || [];
   });
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -188,13 +115,7 @@ export function useFetchFeeds(language: string = 'all') {
         }
       } catch (err) {
         console.warn('GitHub API fetch fallback:', err);
-        // Filter initial mock data if language specified
-        if (language !== 'all') {
-          const filtered = INITIAL_GITHUB_REPOS.filter(
-            (r) => r.language.toLowerCase() === language.toLowerCase()
-          );
-          if (filtered.length > 0) setGithubRepos(filtered);
-        }
+        if (isMounted) setGithubRepos([]);
       } finally {
         if (isMounted) setLoading(false);
       }

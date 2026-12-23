@@ -109,6 +109,10 @@ export const DevFeeds: React.FC<DevFeedsProps> = ({ selectedLanguage, onLanguage
         )}
 
         {/* GitHub Trending View */}
+        {!loading && (activeTab === 'github' ? githubRepos : hnStories).length === 0 && (
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Feed unavailable right now.</p>
+        )}
+
         {activeTab === 'github' && !loading && (
           githubRepos.map((repo, idx) => (
             <a

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Github, ExternalLink, GitCommit, RefreshCw } from 'lucide-react';
 
 interface GithubHeatmapProps {
@@ -40,43 +40,12 @@ function setHeatmapCache(userName: string, data: HeatmapData): void {
   }
 }
 
-function generateFallbackHeatmap(userName: string): HeatmapData {
-  const weeks = 28;
-  const days = 7;
-  const data: number[][] = [];
-  let total = 0;
-  let streak = 0;
-
-  const seed = (userName || 'developer').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-
-  for (let w = 0; w < weeks; w++) {
-    const weekData: number[] = [];
-    for (let d = 0; d < days; d++) {
-      const pseudo = Math.sin(seed * (w * 7 + d + 1)) * 10000;
-      const val = Math.abs(Math.floor(pseudo)) % 5;
-      const count = val > 1 ? val : (w % 3 === 0 ? 1 : 0);
-      weekData.push(count);
-      total += count * 3;
-      if (count > 0) streak++;
-      else if (w > weeks - 4) streak = 0;
-    }
-    data.push(weekData);
-  }
-
-  return {
-    grid: data,
-    totalContributions: total + 342,
-    currentStreak: Math.max(7, streak % 22),
-    isReal: false,
-  };
-}
+const EMPTY: HeatmapData = { grid: [], totalContributions: 0, currentStreak: 0, isReal: false };
 
 export const GithubHeatmap: React.FC<GithubHeatmapProps> = ({ userName }) => {
-  const fallback = useMemo(() => generateFallbackHeatmap(userName), [userName]);
-
-  const [heatmapData, setHeatmapData] = useState<HeatmapData>(() => {
-    return getHeatmapCache(userName) || fallback;
-  });
+  const [heatmapData, setHeatmapData] = useState<HeatmapData>(
+    () => getHeatmapCache(userName) || EMPTY
+  );
   const [loading, setLoading] = useState<boolean>(false);
 
   const fetchLiveContributions = async (ignoreCache = false) => {
@@ -148,8 +117,8 @@ export const GithubHeatmap: React.FC<GithubHeatmapProps> = ({ userName }) => {
       setHeatmapData(realData);
       setHeatmapCache(cleanUser, realData);
     } catch (err) {
-      console.warn('Falling back to estimated heatmap data:', err);
-      setHeatmapData(generateFallbackHeatmap(userName));
+      console.warn('GitHub activity unavailable:', err);
+      setHeatmapData(EMPTY);
     } finally {
       setLoading(false);
     }
@@ -199,9 +168,9 @@ export const GithubHeatmap: React.FC<GithubHeatmapProps> = ({ userName }) => {
         <div style={{ display: 'flex', gap: '0.8rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }} className="mono">
           <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <GitCommit size={13} color="var(--accent-color)" />
-            <strong style={{ color: 'var(--text-primary)' }}>{heatmapData.totalContributions}</strong> commits this year
+            <strong style={{ color: 'var(--text-primary)' }}>{heatmapData.isReal ? heatmapData.totalContributions : '–'}</strong> contributions in the last year
           </span>
-          <span style={{ color: '#27c93f' }}>🔥 {heatmapData.currentStreak} day streak</span>
+          <span style={{ color: '#27c93f' }}>🔥 {heatmapData.isReal ? heatmapData.currentStreak : '–'} day streak</span>
           <button
             className="btn-icon"
             onClick={() => fetchLiveContributions(true)}
@@ -234,6 +203,11 @@ export const GithubHeatmap: React.FC<GithubHeatmapProps> = ({ userName }) => {
         borderRadius: '10px',
         border: '1px solid var(--border-color)'
       }}>
+        {!heatmapData.isReal && !loading && (
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+            {userName ? 'Activity unavailable. Check the username or connection.' : 'Set your GitHub username in Settings.'}
+          </span>
+        )}
         {heatmapData.grid.map((week, wIdx) => (
           <div key={wIdx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             {week.map((level, dIdx) => (
