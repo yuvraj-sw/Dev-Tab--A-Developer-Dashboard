@@ -50,7 +50,7 @@ export interface ServerTarget {
   id: string;
   name: string;
   url: string;
-  status: 'online' | 'offline' | 'checking';
+  status: 'online' | 'reachable' | 'offline' | 'checking';
   latency?: number;
   lastChecked?: number;
 }
@@ -77,7 +77,7 @@ export interface UserSettings {
   selectedLanguage: string;
   ambientSound: 'off' | 'rain' | 'white-noise' | 'synthwave';
   ambientVolume: number;
-  backgroundType: 'matrix' | 'unsplash' | 'color' | 'image';
+  backgroundType: 'matrix' | 'color' | 'image';
   customBackgroundUrl: string;
   spotifyClientId?: string;
   spotifyPlayerMode?: 'lofi' | 'spotify';

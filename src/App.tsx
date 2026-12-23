@@ -18,7 +18,7 @@ import { UserSettings, ThemeType } from './types';
 import { useStorage } from './hooks/useStorage';
 
 const DEFAULT_SETTINGS: UserSettings = {
-  userName: 'alex',
+  userName: '',
   theme: 'tokyonight',
   showFeeds: true,
   showScratchpad: true,
@@ -55,15 +55,49 @@ export function App() {
 
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
-    const newLayout = { ...layout };
-    const sourceCol = newLayout[source.droppableId as keyof typeof newLayout];
-    const destCol = newLayout[destination.droppableId as keyof typeof newLayout];
-    
-    const [moved] = sourceCol.splice(source.index, 1);
-    destCol.splice(destination.index, 0, moved);
-
-    setLayout(newLayout);
+    const next = {
+      leftColumn: [...layout.leftColumn],
+      rightColumn: [...layout.rightColumn],
+    };
+    const [moved] = next[source.droppableId as keyof typeof next].splice(source.index, 1);
+    next[destination.droppableId as keyof typeof next].splice(destination.index, 0, moved);
+    setLayout(next);
   };
+
+  const widgets: Record<string, { el: JSX.Element; show: boolean }> = {
+    speedDial: { el: <SpeedDial />, show: settings.showSpeedDial !== false },
+    devFeeds: { el: <DevFeeds selectedLanguage={settings.selectedLanguage || 'all'} onLanguageChange={(l) => handleLanguageChange(l)} />, show: settings.showFeeds !== false },
+    serverMonitor: { el: <ServerMonitor />, show: settings.showServerMonitor !== false },
+    lofiPlayer: { el: <LofiPlayer />, show: settings.showLofiPlayer !== false },
+    focusTimer: { el: <FocusTimer />, show: settings.showTimer !== false },
+    devNotes: { el: <DevNotes />, show: settings.showScratchpad !== false },
+  };
+
+  const renderColumn = (id: 'leftColumn' | 'rightColumn', className: string) => (
+    <Droppable droppableId={id}>
+      {(provided) => (
+        <div className={className} {...provided.droppableProps} ref={provided.innerRef}>
+          {layout[id].map((widgetId, index) => {
+            const widget = widgets[widgetId];
+            if (!widget || !widget.show) return null;
+            return (
+              <Draggable key={widgetId} draggableId={widgetId} index={index}>
+                {(provided) => (
+                  <div ref={provided.innerRef} {...provided.draggableProps} style={{ ...provided.draggableProps.style, marginBottom: '1.25rem' }}>
+                    <div {...provided.dragHandleProps} style={{ display: 'flex', justifyContent: 'center', cursor: 'grab', opacity: 0.3, paddingBottom: '4px' }}>
+                      <div style={{ width: '40px', height: '4px', background: 'var(--text-secondary)', borderRadius: '2px' }} />
+                    </div>
+                    {widget.el}
+                  </div>
+                )}
+              </Draggable>
+            );
+          })}
+          {provided.placeholder}
+        </div>
+      )}
+    </Droppable>
+  );
 
   // Set theme data attribute on root element
   useEffect(() => {
@@ -90,13 +124,6 @@ export function App() {
       {/* Dynamic Backgrounds */}
       {(!settings.backgroundType || settings.backgroundType === 'matrix') && (
         <MatrixBackground enabled={settings.showMatrixRain !== false} />
-      )}
-      {settings.backgroundType === 'unsplash' && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0,
-          backgroundImage: `url(${settings.customBackgroundUrl || 'https://source.unsplash.com/1920x1080/?nature,code'})`,
-          backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.6
-        }} />
       )}
       {settings.backgroundType === 'color' && (
         <div style={{
@@ -128,79 +155,14 @@ export function App() {
 
         {/* GitHub Heatmap Banner */}
         {settings.showGithubHeatmap !== false && (
-          <GithubHeatmap userName={settings.userName || 'alex'} />
+          <GithubHeatmap key={settings.userName} userName={settings.userName} />
         )}
 
         {/* Main Dashboard Layout */}
         <DragDropContext onDragEnd={handleDragEnd}>
           <div className="dashboard-grid">
-            <Droppable droppableId="leftColumn">
-              {(provided) => (
-                <div className="left-column" {...provided.droppableProps} ref={provided.innerRef}>
-                  {layout.leftColumn.map((widgetId, index) => {
-                    const WIDGETS: Record<string, { el: JSX.Element, show: boolean }> = {
-                      speedDial: { el: <SpeedDial />, show: settings.showSpeedDial !== false },
-                      devFeeds: { el: <DevFeeds selectedLanguage={settings.selectedLanguage || 'all'} onLanguageChange={handleLanguageChange} />, show: settings.showFeeds !== false },
-                      serverMonitor: { el: <ServerMonitor />, show: settings.showServerMonitor !== false },
-                      lofiPlayer: { el: <LofiPlayer />, show: settings.showLofiPlayer !== false },
-                      focusTimer: { el: <FocusTimer />, show: settings.showTimer !== false },
-                      devNotes: { el: <DevNotes />, show: settings.showScratchpad !== false },
-                    };
-                    
-                    const widget = WIDGETS[widgetId];
-                    if (!widget || !widget.show) return null;
-
-                    return (
-                      <Draggable key={widgetId} draggableId={widgetId} index={index}>
-                        {(provided) => (
-                          <div ref={provided.innerRef} {...provided.draggableProps} style={{ ...provided.draggableProps.style, marginBottom: '1.25rem' }}>
-                            <div {...provided.dragHandleProps} style={{ display: 'flex', justifyContent: 'center', cursor: 'grab', opacity: 0.3, paddingBottom: '4px' }}>
-                              <div style={{ width: '40px', height: '4px', background: 'var(--text-secondary)', borderRadius: '2px' }} />
-                            </div>
-                            {widget.el}
-                          </div>
-                        )}
-                      </Draggable>
-                    );
-                  })}
-                  {provided.placeholder}
-                </div>
-              )}
-            </Droppable>
-
-            <Droppable droppableId="rightColumn">
-              {(provided) => (
-                <div className="right-column" {...provided.droppableProps} ref={provided.innerRef}>
-                  {layout.rightColumn.map((widgetId, index) => {
-                    const WIDGETS: Record<string, { el: JSX.Element, show: boolean }> = {
-                      speedDial: { el: <SpeedDial />, show: settings.showSpeedDial !== false },
-                      devFeeds: { el: <DevFeeds selectedLanguage={settings.selectedLanguage || 'all'} onLanguageChange={handleLanguageChange} />, show: settings.showFeeds !== false },
-                      serverMonitor: { el: <ServerMonitor />, show: settings.showServerMonitor !== false },
-                      lofiPlayer: { el: <LofiPlayer />, show: settings.showLofiPlayer !== false },
-                      focusTimer: { el: <FocusTimer />, show: settings.showTimer !== false },
-                      devNotes: { el: <DevNotes />, show: settings.showScratchpad !== false },
-                    };
-                    
-                    const widget = WIDGETS[widgetId];
-                    if (!widget || !widget.show) return null;
-
-                    return (
-                      <Draggable key={widgetId} draggableId={widgetId} index={index}>
-                        {(provided) => (
-                          <div ref={provided.innerRef} {...provided.draggableProps} style={{ ...provided.draggableProps.style, marginBottom: '1.25rem' }}>
-                            <div {...provided.dragHandleProps} style={{ display: 'flex', justifyContent: 'center', cursor: 'grab', opacity: 0.3, paddingBottom: '4px' }}>
-                              <div style={{ width: '40px', height: '4px', background: 'var(--text-secondary)', borderRadius: '2px' }} />
-                            </div>
-                            {widget.el}
-                          </div>
-                        )}
-                      </Draggable>
-                    );
-                  })}
-                  {provided.placeholder}
-                </div>
-              )}
-            </Droppable>
+            {renderColumn('leftColumn', 'left-column')}
+            {renderColumn('rightColumn', 'right-column')}
           </div>
         </DragDropContext>
 

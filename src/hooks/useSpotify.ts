@@ -146,6 +146,21 @@ export function useSpotify(clientId?: string) {
         return;
       }
       if (res.status === 401) {
+        const refresh = localStorage.getItem('devtab_spotify_refresh_token');
+        if (refresh && clientId) {
+          const r = await fetch(SPOTIFY_TOKEN_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refresh, client_id: clientId }),
+          });
+          const fresh = await r.json();
+          if (fresh.access_token) {
+            localStorage.setItem('devtab_spotify_access_token', fresh.access_token);
+            if (fresh.refresh_token) localStorage.setItem('devtab_spotify_refresh_token', fresh.refresh_token);
+            setToken(fresh.access_token);
+            return;
+          }
+        }
         logout();
         return;
       }
@@ -165,7 +180,7 @@ export function useSpotify(clientId?: string) {
     } catch (e) {
       console.warn('Failed to fetch Spotify status', e);
     }
-  }, [token]);
+  }, [token, clientId]);
 
   // Poll for track updates
   useEffect(() => {

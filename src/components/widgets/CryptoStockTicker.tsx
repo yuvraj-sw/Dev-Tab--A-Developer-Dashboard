@@ -2,16 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Coins } from 'lucide-react';
 import { CryptoItem } from '../../types';
 
-const MOCK_TICKERS: CryptoItem[] = [
-  { symbol: 'BTC', name: 'Bitcoin', price: 68420.5, change24h: 3.42 },
-  { symbol: 'ETH', name: 'Ethereum', price: 3540.2, change24h: 1.85 },
-  { symbol: 'SOL', name: 'Solana', price: 182.1, change24h: -0.92 },
-  { symbol: 'NVDA', name: 'NVIDIA', price: 128.4, change24h: 4.15 },
-  { symbol: 'AAPL', name: 'Apple', price: 224.3, change24h: 0.65 },
-  { symbol: 'TSLA', name: 'Tesla', price: 248.8, change24h: -1.45 },
-];
-
-const CACHE_KEY = 'devtab_crypto_ticker_cache';
+const CACHE_KEY = 'devtab_crypto_ticker_cache_v2';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 function getTickerCache(): CryptoItem[] | null {
@@ -30,7 +21,7 @@ function getTickerCache(): CryptoItem[] | null {
 
 export const CryptoStockTicker: React.FC = () => {
   const [tickers, setTickers] = useState<CryptoItem[]>(() => {
-    return getTickerCache() || MOCK_TICKERS;
+    return getTickerCache() || [];
   });
 
   useEffect(() => {
@@ -50,9 +41,6 @@ export const CryptoStockTicker: React.FC = () => {
             { symbol: 'BTC', name: 'Bitcoin', price: data.bitcoin.usd, change24h: data.bitcoin.usd_24h_change },
             { symbol: 'ETH', name: 'Ethereum', price: data.ethereum.usd, change24h: data.ethereum.usd_24h_change },
             { symbol: 'SOL', name: 'Solana', price: data.solana.usd, change24h: data.solana.usd_24h_change },
-            { symbol: 'NVDA', name: 'NVIDIA', price: 128.4, change24h: 4.15 },
-            { symbol: 'AAPL', name: 'Apple', price: 224.3, change24h: 0.65 },
-            { symbol: 'TSLA', name: 'Tesla', price: 248.8, change24h: -1.45 },
           ];
           setTickers(updated);
           localStorage.setItem(CACHE_KEY, JSON.stringify({ data: updated, timestamp: Date.now() }));
@@ -83,6 +71,7 @@ export const CryptoStockTicker: React.FC = () => {
       </div>
 
       <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', flex: 1 }}>
+        {tickers.length === 0 && <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Prices unavailable</span>}
         {tickers.map((item) => {
           const isPositive = item.change24h >= 0;
           return (
